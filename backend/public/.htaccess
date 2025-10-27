@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Let PHP handle CORS (including OPTIONS) in public/index.php
+
+# Redirect all requests to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# Enable CORS
+# CORS is handled by the PHP application (backend/public/index.php)
+# Ensure the web server does not add duplicate Access-Control-Allow-Origin headers

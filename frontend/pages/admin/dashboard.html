@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Travel Guide</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="../../index.html">🌍 Travel Guide Admin</a>
+            <div class="d-flex">
+                <button class="btn btn-outline-light" onclick="Auth.logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar py-3">
+                <div class="position-sticky">
+                    <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted">Management</h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="dashboard.html">📊 Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="manage_packages.html">📦 Packages</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="manage_bookings.html">📋 Bookings</a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Dashboard</h1>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row g-4 mb-4" id="statsContainer">
+                    <div class="col-12 text-center">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p>Loading statistics...</p>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h3>Quick Actions</h3>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="manage_packages.html" class="btn btn-primary">Add New Package</a>
+                            <a href="manage_bookings.html" class="btn btn-secondary">View All Bookings</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h3>Recent Bookings</h3>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="recentBookingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>User</th>
+                                        <th>Package</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentBookings">
+                                    <tr>
+                                        <td colspan="6" class="text-center">
+                                            <div class="spinner-border spinner-border-sm"></div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/main.js"></script>
+    <script>
+        // Check admin authentication
+        if (!Auth.requireAdmin()) {
+            window.location.href = '../auth/login.html';
+        }
+
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await Admin.getStats();
+                const stats = response.data;
+                
+                document.getElementById('statsContainer').innerHTML = `
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="icon">👥</div>
+                            <div class="value">${stats.total_users}</div>
+                            <div class="label">Total Users</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="icon">📦</div>
+                            <div class="value">${stats.total_packages}</div>
+                            <div class="label">Total Packages</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="icon">📋</div>
+                            <div class="value">${stats.total_bookings}</div>
+                            <div class="label">Total Bookings</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="icon">💰</div>
+                            <div class="value">${UI.formatCurrency(stats.total_revenue)}</div>
+                            <div class="label">Total Revenue</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                UI.showAlert('Failed to load statistics', 'danger');
+            }
+        }
+
+        // Load recent bookings
+        async function loadRecentBookings() {
+            try {
+                const response = await Admin.getAllBookings();
+                const bookings = response.data.slice(0, 5); // Show only 5 most recent
+                
+                const tbody = document.getElementById('recentBookings');
+                
+                if (bookings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No bookings yet</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = bookings.map(booking => `
+                    <tr>
+                        <td>#${booking.id}</td>
+                        <td>${booking.user_name}</td>
+                        <td>${booking.package_title}</td>
+                        <td>${UI.formatDate(booking.travel_date)}</td>
+                        <td>${UI.getStatusBadge(booking.status)}</td>
+                        <td>${UI.formatCurrency(booking.total_cost)}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('recentBookings').innerHTML = 
+                    '<tr><td colspan="6" class="text-center text-danger">Failed to load bookings</td></tr>';
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadRecentBookings();
+        });
+    </script>
+</body>
+</html>
